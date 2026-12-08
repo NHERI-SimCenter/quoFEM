@@ -164,10 +164,16 @@ find "${APP_DIR}/Contents/MacOS/Examples" -type f -name "*.zip" -delete
 if [[ "$RELEASE" != "YES" ]]; then
 
     # Copy backend, don't bother cleanup unwanted as if arch specifdied, cannot set backend to it
-    mkdir  -p "${APP_DIR}/Contents/MacOS/applications"
-    cp -fr "${APPLICATIONS_DIR}"/* "$APP_DIR/Contents/MacOS/applications"        
-    
-    die "Build complete!"
+    # (skipped if backend not built, e.g. in CI build-only job)
+    if [ -d "${APPLICATIONS_DIR}" ]; then
+	mkdir  -p "${APP_DIR}/Contents/MacOS/applications"
+	cp -fr "${APPLICATIONS_DIR}"/* "$APP_DIR/Contents/MacOS/applications"
+    else
+	msg "WARNING: no backend at ${APPLICATIONS_DIR}, app built without applications folder"
+    fi
+
+    msg "Build complete!"
+    exit 0
 fi
 
 # ===============================

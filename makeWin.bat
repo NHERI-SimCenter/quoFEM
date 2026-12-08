@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-:: makeWin.bat -- Build PBE for Windows using MSVC + Ninja + Conan
+:: makeWin.bat -- Build quoFEM for Windows using MSVC + Ninja + Conan
 ::
 :: Prerequisites (edit the CONFIG section below to match your machine):
 ::   - Visual Studio 2022 Community with C++ workload
@@ -18,14 +18,15 @@ setlocal enabledelayedexpansion
 
 :: =====================================================================
 :: CONFIG -- adjust these paths for your machine
+::   (each can be overridden by setting the env variable before calling, e.g. in CI)
 :: =====================================================================
-set "QT=C:\Qt6\6.10.2\msvc2022_64"
-set "SEVENZIP=C:\Program Files\7-Zip\7z.exe"
-set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
-set "pathToOpenSees=%USERPROFILE%\bin\OpenSees3.8.0"
-set "pathToDakota=%USERPROFILE%\dakota\dakota6.24"
-set "pathToPython=%USERPROFILE%\python_releases\python3.12.zip"
-set "APPLICATIONS_DIR=%CD%\..\SimCenterBackendApplications\applications"
+if not defined QT               set "QT=C:\Qt6\6.10.2\msvc2022_64"
+if not defined SEVENZIP         set "SEVENZIP=C:\Program Files\7-Zip\7z.exe"
+if not defined VCVARS           set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+if not defined pathToOpenSees   set "pathToOpenSees=%USERPROFILE%\bin\OpenSees3.8.0"
+if not defined pathToDakota     set "pathToDakota=%USERPROFILE%\dakota\dakota6.24"
+if not defined pathToPython     set "pathToPython=%USERPROFILE%\python_releases\python3.12.zip"
+if not defined APPLICATIONS_DIR set "APPLICATIONS_DIR=%CD%\..\SimCenterBackendApplications\applications"
 :: =====================================================================
 
 set "PROJECT_NAME=quoFEM"
@@ -179,7 +180,7 @@ if errorlevel 1 (
 )
 
 :: Touch main entry points so the version string baked into them is always fresh
-copy /b WorkflowAppquoFEM.cpp +,, >nul 2>&1
+copy /b WorkflowApp_quoFEM.cpp +,, >nul 2>&1
 copy /b main.cpp +,, >nul 2>&1
 
 if exist "%BUILD_DIR%\%PROJECT_NAME%.exe" del /f /q "%BUILD_DIR%\%PROJECT_NAME%.exe"
