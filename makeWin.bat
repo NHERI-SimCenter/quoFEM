@@ -131,6 +131,14 @@ if "%WIPE%"=="TRUE" (
     )
 )
 
+:: Older builds used a cmake_layout (build\Release\generators). A CMakeCache
+:: from that layout pins stale toolchain / package dirs, so clear it out.
+if exist "%BUILD_DIR%\Release\generators" (
+    echo Removing stale conan generators from old build layout...
+    rmdir /s /q "%BUILD_DIR%\Release\generators"
+    if exist "%BUILD_DIR%\CMakeCache.txt" del /f /q "%BUILD_DIR%\CMakeCache.txt"
+)
+
 :: ---- Conan install ----
 
 echo.
@@ -144,7 +152,7 @@ if exist conanfile2.py (
     set "CONAN_FILE_SWAPPED=YES"
 )
 
-conan install . --output-folder="%BUILD_DIR%" --build missing -s build_type=Release -pr "%CONAN_PROFILE%" -c tools.cmake.cmaketoolchain:generator=Ninja
+conan install . --output-folder="%BUILD_DIR%" --build missing -s build_type=Release -pr "%CONAN_PROFILE%" -c tools.cmake.cmaketoolchain:generator=Ninja -c tools.cmake.cmaketoolchain:user_presets=""
 if errorlevel 1 (
     if "%CONAN_FILE_SWAPPED%"=="YES" if exist conanfile.old move /y conanfile.old conanfile.py >nul
     echo.
@@ -161,7 +169,7 @@ echo.
 echo Configuring CMake...
 echo.
 
-:: Temporarily hide preset files — Conan-generated Ninja presets include
+:: Temporarily hide preset files -- Conan-generated Ninja presets include
 :: an architecture field that CMake rejects even with strategy:external.
 :: The cmake call below passes everything explicitly so presets aren't needed.
 if exist CMakePresets.json     ren CMakePresets.json     CMakePresets.json.bak

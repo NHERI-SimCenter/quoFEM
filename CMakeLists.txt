@@ -91,8 +91,9 @@ target_compile_definitions(${TARGET_NAME} PRIVATE
 )
 
 if(WIN32)
-    target_compile_definitions(${TARGET_NAME} PRIVATE USE_SIMCENTER_PYTHON)
-    target_link_libraries(${TARGET_NAME} PRIVATE Advapi32)
+    target_compile_definitions(${TARGET_NAME} PRIVATE USE_SIMCENTER_PYTHON CURL_STATICLIB)
+    target_link_libraries(${TARGET_NAME} PRIVATE Advapi32 crypt32 ws2_32 user32)
+
 elseif(APPLE)
     set_target_properties(${TARGET_NAME} PROPERTIES
         MACOSX_BUNDLE TRUE
