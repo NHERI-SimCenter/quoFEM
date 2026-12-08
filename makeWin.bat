@@ -73,15 +73,15 @@ echo.
 :: ---- Pre-flight checks ----
 
 if not exist "%VCVARS%" (
-    echo FAIL: vcvars64.bat not found at %VCVARS%
+    echo FAIL: vcvars64.bat not found at !VCVARS!
     exit /b 1
 )
-if not exist "%QT%\bin\qmake.exe" (
-    echo FAIL: Qt not found at %QT%
+if not exist "!QT!\bin\qmake.exe" (
+    echo FAIL: Qt not found at !QT!
     exit /b 1
 )
-if not exist "%SEVENZIP%" (
-    echo FAIL: 7-Zip not found at %SEVENZIP%
+if not exist "!SEVENZIP!" (
+    echo FAIL: 7-Zip not found at !SEVENZIP!
     exit /b 1
 )
 
@@ -93,20 +93,20 @@ if errorlevel 1 (
 
 :: Release-only pre-flight checks
 if "%RELEASE%"=="YES" (
-    if not exist "%APPLICATIONS_DIR%" (
-        echo FAIL: SimCenterBackendApplications not found at %APPLICATIONS_DIR%
+    if not exist "!APPLICATIONS_DIR!" (
+        echo FAIL: SimCenterBackendApplications not found at !APPLICATIONS_DIR!
         exit /b 1
     )
-    if not exist "%pathToOpenSees%" (
-        echo FAIL: OpenSees not found at %pathToOpenSees%
+    if not exist "!pathToOpenSees!" (
+        echo FAIL: OpenSees not found at !pathToOpenSees!
         exit /b 1
     )
-    if not exist "%pathToDakota%" (
-        echo FAIL: Dakota not found at %pathToDakota%
+    if not exist "!pathToDakota!" (
+        echo FAIL: Dakota not found at !pathToDakota!
         exit /b 1
     )
-    if not exist "%pathToPython%" (
-        echo FAIL: Python zip not found at %pathToPython%
+    if not exist "!pathToPython!" (
+        echo FAIL: Python zip not found at !pathToPython!
         exit /b 1
     )
 )
@@ -221,7 +221,7 @@ copy "%QT%\bin\Qt6Core5Compat.dll" "%APP_DIR%\" >nul
 
 if "%RELEASE%"=="NO" (
     echo.
-    echo Build complete: %APP_DIR%
+    echo Build complete: !APP_DIR!
     echo.
     exit /b 0
 )
@@ -271,7 +271,7 @@ if errorlevel 1 (
 
 set "PYTHON=%APP_DIR%\applications\python\python.exe"
 if not exist "%PYTHON%" (
-    echo FAIL: python.exe not found at %PYTHON% after extraction.
+    echo FAIL: python.exe not found at !PYTHON! after extraction.
     exit /b 1
 )
 
