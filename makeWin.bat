@@ -116,6 +116,12 @@ if "%RELEASE%"=="YES" (
 
 call "%VCVARS%"
 
+where ninja >nul 2>&1
+if errorlevel 1 (
+    echo FAIL: ninja not found on PATH. Install it, e.g. choco install ninja, or add the VS CMake tools component.
+    exit /b 1
+)
+
 :: ---- Wipe build dir if requested ----
 
 if "%WIPE%"=="TRUE" (
@@ -138,7 +144,7 @@ if exist conanfile2.py (
     set "CONAN_FILE_SWAPPED=YES"
 )
 
-conan install . --build missing -s build_type=Release -pr "%CONAN_PROFILE%" -c tools.cmake.cmaketoolchain:generator=Ninja
+conan install . --output-folder="%BUILD_DIR%" --build missing -s build_type=Release -pr "%CONAN_PROFILE%" -c tools.cmake.cmaketoolchain:generator=Ninja
 if errorlevel 1 (
     if "%CONAN_FILE_SWAPPED%"=="YES" if exist conanfile.old move /y conanfile.old conanfile.py >nul
     echo.
@@ -163,16 +169,17 @@ if exist CMakeUserPresets.json ren CMakeUserPresets.json CMakeUserPresets.json.b
 
 cmake -B "%BUILD_DIR%" -S . ^
     -G Ninja ^
-    -DCMAKE_TOOLCHAIN_FILE="%BUILD_DIR%\Release\generators\conan_toolchain.cmake" ^
+    -DCMAKE_TOOLCHAIN_FILE="%BUILD_DIR%\conan_toolchain.cmake" ^
     -DCMAKE_PREFIX_PATH="%PREFIX%;%QT%" ^
     -DCMAKE_CXX_FLAGS="%RELEASE_FLAG%" ^
     -DCMAKE_DAKOTA_VERSION=624 ^
     -DCMAKE_BUILD_TYPE=Release
+set "CMAKE_STATUS=%ERRORLEVEL%"
 
 if exist CMakePresets.json.bak     ren CMakePresets.json.bak     CMakePresets.json
 if exist CMakeUserPresets.json.bak ren CMakeUserPresets.json.bak CMakeUserPresets.json
 
-if errorlevel 1 (
+if not "%CMAKE_STATUS%"=="0" (
     echo.
     echo FAIL: CMake configure failed.
     echo.
