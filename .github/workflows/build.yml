@@ -3,7 +3,7 @@ name: Build
 # quoFEM CI, intended as a template for the other SimCenter tools.
 #   Step 1: build the app on Linux, macOS and Windows using the same scripts
 #           developers use (makeLinux.sh, makeMac.sh, makeWin.bat).
-#   Step 2: (Linux, macOS) build the backend, fetch Dakota + OpenSees, and run
+#   Step 2: build the backend (all 3 OSes); on Linux and macOS fetch Dakota + OpenSees and run
 #           the examples listed in Examples/ExamplesCI.txt by launching the app
 #           itself (quoFEM Examples/<ex>/src/input.json), then check dakotaTab.out
 #           against Examples/<ex>/out/dakotaTab.out with
@@ -46,16 +46,19 @@ jobs:
         include:
           - os: ubuntu-24.04
             qt_arch: linux_gcc_64
+            backend: true
             examples: true
             dakota_asset: dakota-6.24.0-public-rhel8.Linux.x86_64-cli.tar.gz
             opensees_artifact: OpenSees_Ubuntu
           - os: macos-15            # arm64
             qt_arch: clang_64
+            backend: true
             examples: true
             dakota_asset: dakota-6.24.0-public-darwin.Darwin.arm64-cli.tar.gz
             opensees_artifact: OpenSees_Mac
-          - os: windows-2022        # examples later: backend needs oneAPI/MKL on Windows
+          - os: windows-2022        # backend built (MKL from pip); examples not run yet
             qt_arch: win64_msvc2022_64
+            backend: true
             examples: false
 
     steps:
@@ -73,7 +76,7 @@ jobs:
           path: SimCenterCommon
 
       - name: Checkout SimCenterBackendApplications
-        if: matrix.examples
+        if: matrix.backend
         uses: actions/checkout@v4
         with:
           repository: NHERI-SimCenter/SimCenterBackendApplications
@@ -210,6 +213,32 @@ jobs:
         working-directory: SimCenterBackendApplications
         run: bash ./makeMac.sh
 
+      # LAPACK for nataf_gsa: MKL from PyPI instead of a full Intel oneAPI install
+      - name: MKL for backend (Windows)
+        if: matrix.backend && runner.os == 'Windows'
+        shell: bash
+        run: |
+          python -m pip install mkl-devel
+          prefix=$(python -c 'import sys; print(sys.prefix)')
+          echo "MKLROOT=$prefix\\Library"   >> "$GITHUB_ENV"
+          echo "BLA_VENDOR=Intel10_64_dyn"   >> "$GITHUB_ENV"
+          echo "$prefix\\Library\\bin"     >> "$GITHUB_PATH"
+          ls "$prefix/Library/lib" | grep -i mkl_rt
+
+      - name: Build backend (Windows)
+        if: matrix.backend && runner.os == 'Windows'
+        working-directory: SimCenterBackendApplications
+        shell: cmd
+        run: call makeWIN.bat
+
+      - name: Upload backend (Windows)
+        if: matrix.backend && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-windows
+          path: SimCenterBackendApplications/applications
+          retention-days: 7
+
       - name: Cache Dakota
         if: matrix.examples
         id: dakota-cache
@@ -235,7 +264,8 @@ jobs:
           name: ${{ matrix.opensees_artifact }}
           repository: OpenSees/OpenSees
           run-id: ${{ env.OPENSEES_RUN_ID }}
-          github-token: ${{ github.token }}
+          # artifacts of another repo: use repo/org secret OPENSEES_TOKEN (read-only PAT) if set
+          github-token: ${{ secrets.OPENSEES_TOKEN || github.token }}
           path: ${{ runner.temp }}/opensees
 
       - name: Python packages for the workflow
