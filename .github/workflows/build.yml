@@ -1,8 +1,14 @@
 name: Build
 
-# Step 1 of quoFEM CI: build the app on Linux, macOS and Windows using the
-# same scripts developers use (makeLinux.sh, makeMac.sh, makeWin.bat).
-# Intended as a template for the other SimCenter tools.
+# quoFEM CI, intended as a template for the other SimCenter tools.
+#   Step 1: build the app on Linux, macOS and Windows using the same scripts
+#           developers use (makeLinux.sh, makeMac.sh, makeWin.bat).
+#   Step 2: (Linux, macOS) build the backend, fetch Dakota + OpenSees, and run
+#           the examples listed in Examples/ExamplesCI.txt by launching the app
+#           itself (quoFEM Examples/<ex>/src/input.json), then check dakotaTab.out
+#           against Examples/<ex>/out/dakotaTab.out with
+#           SimCenterBackendApplications/test/testUQ/compareDakotaTab.py
+#           Preferences come from SIMCENTER_* env vars (see SimCenterPreferences.cpp).
 
 on:
   push:
@@ -14,6 +20,9 @@ on:
       common_ref:
         description: SimCenterCommon branch/tag/sha to build against
         default: master
+      backend_ref:
+        description: SimCenterBackendApplications branch/tag/sha to run examples with
+        default: master
 
 concurrency:
   group: build-${{ github.ref }}
@@ -22,6 +31,9 @@ concurrency:
 env:
   QT_VERSION: 6.10.2
   QT_MODULES: qtcharts qtwebengine qtwebchannel qtpositioning qt3d
+  DAKOTA_VERSION: 6.24.0
+  # OpenSees: CI artifacts until OpenSees publishes release assets (expire 2027-03-13)
+  OPENSEES_RUN_ID: 49158192849
 
 jobs:
   build:
@@ -33,10 +45,17 @@ jobs:
         include:
           - os: ubuntu-24.04
             qt_arch: linux_gcc_64
+            examples: true
+            dakota_asset: dakota-6.24.0-public-rhel8.Linux.x86_64-cli.tar.gz
+            opensees_artifact: OpenSees_Ubuntu
           - os: macos-15            # arm64
             qt_arch: clang_64
-          - os: windows-2022
+            examples: true
+            dakota_asset: dakota-6.24.0-public-darwin.Darwin.arm64-cli.tar.gz
+            opensees_artifact: OpenSees_Mac
+          - os: windows-2022        # examples later: backend needs oneAPI/MKL on Windows
             qt_arch: win64_msvc2022_64
+            examples: false
 
     steps:
       # SimCenter scripts expect sibling folders: quoFEM/ and SimCenterCommon/
@@ -51,6 +70,19 @@ jobs:
           repository: NHERI-SimCenter/SimCenterCommon
           ref: ${{ github.event.inputs.common_ref || 'master' }}
           path: SimCenterCommon
+
+      - name: Checkout SimCenterBackendApplications
+        if: matrix.examples
+        uses: actions/checkout@v4
+        with:
+          repository: NHERI-SimCenter/SimCenterBackendApplications
+          ref: ${{ github.event.inputs.backend_ref || 'master' }}
+          path: SimCenterBackendApplications
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
       - name: Linux system packages
         if: runner.os == 'Linux'
@@ -91,7 +123,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.conan2/p
-          key: conan-${{ matrix.os }}-${{ hashFiles('quoFEM/conanfile2.py') }}
+          key: conan-${{ matrix.os }}-${{ hashFiles('quoFEM/conanfile2.py', 'SimCenterBackendApplications/conanfile.py') }}
           restore-keys: conan-${{ matrix.os }}-
 
       - name: Build (Linux)
@@ -153,3 +185,118 @@ jobs:
           name: quoFEM-windows
           path: quoFEM/build/quoFEM_Windows_Download
           retention-days: 7
+
+      # ---------------------------------------------------------------------
+      # Step 2: run examples through the app (Linux, macOS)
+      # ---------------------------------------------------------------------
+
+      - name: Backend system packages (Linux)
+        if: matrix.examples && runner.os == 'Linux'
+        run: sudo apt-get install -y liblapack-dev libblas-dev xvfb
+
+      - name: Backend system packages (macOS)
+        if: matrix.examples && runner.os == 'macOS'
+        run: brew install libomp
+
+      - name: Build backend (Linux)
+        if: matrix.examples && runner.os == 'Linux'
+        working-directory: SimCenterBackendApplications
+        run: bash ./makeLinux.sh
+
+      - name: Build backend (macOS)
+        if: matrix.examples && runner.os == 'macOS'
+        working-directory: SimCenterBackendApplications
+        run: bash ./makeMac.sh
+
+      - name: Cache Dakota
+        if: matrix.examples
+        id: dakota-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/dakota
+          key: dakota-${{ matrix.dakota_asset }}
+
+      - name: Download Dakota
+        if: matrix.examples && steps.dakota-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/dakota"
+          gh release download "v${DAKOTA_VERSION}" -R snl-dakota/dakota \
+            -p "${{ matrix.dakota_asset }}" -D "$RUNNER_TEMP"
+          tar xzf "$RUNNER_TEMP/${{ matrix.dakota_asset }}" -C "$RUNNER_TEMP/dakota" --strip-components=1
+
+      - name: Download OpenSees
+        if: matrix.examples
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.opensees_artifact }}
+          repository: OpenSees/OpenSees
+          run-id: ${{ env.OPENSEES_RUN_ID }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/opensees
+
+      - name: Python packages for the workflow
+        if: matrix.examples
+        run: python -m pip install "nheri-simcenter[quofem]"
+
+      - name: Set SimCenter preferences
+        if: matrix.examples
+        run: |
+          chmod +x "$RUNNER_TEMP/opensees/bin/"* || true
+          echo "SIMCENTER_BACKEND=$GITHUB_WORKSPACE/SimCenterBackendApplications" >> "$GITHUB_ENV"
+          echo "SIMCENTER_DAKOTA=$RUNNER_TEMP/dakota/bin/dakota"                  >> "$GITHUB_ENV"
+          echo "SIMCENTER_OPENSEES=$RUNNER_TEMP/opensees/bin/OpenSees"            >> "$GITHUB_ENV"
+          echo "SIMCENTER_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+          echo "TCL_LIBRARY=$RUNNER_TEMP/opensees/library"                        >> "$GITHUB_ENV"
+
+      - name: Sanity check tools
+        if: matrix.examples
+        run: |
+          ls "$SIMCENTER_BACKEND/applications/Workflow/qWHALE.py"
+          "$SIMCENTER_DAKOTA" --version
+          echo 'puts "OpenSees ok"; exit' | "$SIMCENTER_OPENSEES"
+          "$SIMCENTER_PYTHON" -c "import numpy, scipy, pandas; print('python ok')"
+
+      - name: Run examples
+        if: matrix.examples
+        timeout-minutes: 30
+        run: |
+          EX_DIR="$GITHUB_WORKSPACE/quoFEM/Examples"
+          COMPARE="$SIMCENTER_BACKEND/test/testUQ/compareDakotaTab.py"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            APP="xvfb-run -a $GITHUB_WORKSPACE/quoFEM/build/quoFEM"
+          else
+            APP="$GITHUB_WORKSPACE/quoFEM/build/quoFEM.app/Contents/MacOS/quoFEM"
+          fi
+
+          # one example folder per line; blank lines and # comments ignored
+          EXAMPLES=$(tr -d '\r' < "$EX_DIR/ExamplesCI.txt" | sed 's/#.*//' | xargs)
+          [ -n "$EXAMPLES" ] || { echo "::error::no examples in ExamplesCI.txt"; exit 1; }
+          echo "Examples: $EXAMPLES"
+
+          failed=""
+          for ex in $EXAMPLES; do
+            echo "::group::$ex"
+            export SIMCENTER_WORKDIR="$RUNNER_TEMP/runs/$ex"
+            mkdir -p "$SIMCENTER_WORKDIR"
+            $APP "$EX_DIR/$ex/src/input.json" || true   # app exit code not yet meaningful
+            run_tab="$SIMCENTER_WORKDIR/LocalWorkDir/tmp.SimCenter/dakotaTab.out"
+            if "$SIMCENTER_PYTHON" "$COMPARE" "$EX_DIR/$ex/out/dakotaTab.out" "$run_tab"; then
+              echo "$ex: PASS"
+            else
+              echo "::error::$ex: results do not match reference (see log, app log in run dir artifact)"
+              failed="$failed $ex"
+            fi
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "Failed:$failed"; exit 1; }
+
+      - name: Upload example run directories
+        if: matrix.examples && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quoFEM-examples-${{ runner.os }}
+          path: ${{ runner.temp }}/runs
+          retention-days: 7
+          if-no-files-found: ignore
