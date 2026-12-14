@@ -31,7 +31,8 @@ concurrency:
 env:
   QT_VERSION: 6.10.2
   QT_MODULES: qtcharts qtwebengine qtwebchannel qtpositioning qt3d
-  DAKOTA_VERSION: 6.24.0
+  # (not DAKOTA_VERSION: the backend build scripts read that as the 624-style number)
+  DAKOTA_RELEASE: 6.24.0
   # OpenSees: CI artifacts until OpenSees publishes release assets (expire 2027-03-13)
   OPENSEES_RUN_ID: 49158192849
 
@@ -110,6 +111,7 @@ jobs:
           arch: ${{ matrix.qt_arch }}
           modules: ${{ env.QT_MODULES }}
           cache: true
+          setup-python: false   # keep the Python 3.12 from Setup Python (nheri-simcenter needs <3.13)
 
       - name: Install Conan
         shell: bash
@@ -222,7 +224,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/dakota"
-          gh release download "v${DAKOTA_VERSION}" -R snl-dakota/dakota \
+          gh release download "v${DAKOTA_RELEASE}" -R snl-dakota/dakota \
             -p "${{ matrix.dakota_asset }}" -D "$RUNNER_TEMP"
           tar xzf "$RUNNER_TEMP/${{ matrix.dakota_asset }}" -C "$RUNNER_TEMP/dakota" --strip-components=1
 
@@ -238,7 +240,7 @@ jobs:
 
       - name: Python packages for the workflow
         if: matrix.examples
-        run: python -m pip install "nheri-simcenter[quofem]"
+        run: python -m pip install "nheri-simcenter[quofem]>=0.9.51"
 
       - name: Set SimCenter preferences
         if: matrix.examples
