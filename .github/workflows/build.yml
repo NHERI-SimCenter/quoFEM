@@ -5,9 +5,9 @@ name: Build
 #           developers use (makeLinux.sh, makeMac.sh, makeWin.bat).
 #   Step 2: build the backend (all 3 OSes); on Linux and macOS fetch Dakota + OpenSees and run
 #           the examples listed in Examples/ExamplesCI.txt by launching the app
-#           itself (quoFEM Examples/<ex>/src/input.json), then check dakotaTab.out
-#           against Examples/<ex>/out/dakotaTab.out with
-#           SimCenterBackendApplications/test/testUQ/compareDakotaTab.py
+#           itself (quoFEM -t <sec> -o run.json Examples/<ex>/src/input.json), then check
+#           the results it saves (uqResults in run.json) against Examples/<ex>/out/runSave.json
+#           with SimCenterBackendApplications/test/testUQ/compareUQResults.py
 #           Preferences come from SIMCENTER_* env vars (see SimCenterPreferences.cpp).
 
 on:
@@ -292,10 +292,12 @@ jobs:
 
       - name: Run examples
         if: matrix.examples
-        timeout-minutes: 30
+        timeout-minutes: 60
+        env:
+          EXAMPLE_TIMEOUT: 900   # seconds allowed for each example run
         run: |
           EX_DIR="$GITHUB_WORKSPACE/quoFEM/Examples"
-          COMPARE="$SIMCENTER_BACKEND/test/testUQ/compareDakotaTab.py"
+          COMPARE="$SIMCENTER_BACKEND/test/testUQ/compareUQResults.py"
           if [ "$RUNNER_OS" = "Linux" ]; then
             APP="xvfb-run -a $GITHUB_WORKSPACE/quoFEM/build/quoFEM"
           else
@@ -312,12 +314,31 @@ jobs:
             echo "::group::$ex"
             export SIMCENTER_WORKDIR="$RUNNER_TEMP/runs/$ex"
             mkdir -p "$SIMCENTER_WORKDIR"
-            $APP "$EX_DIR/$ex/src/input.json" || true   # app exit code not yet meaningful
-            run_tab="$SIMCENTER_WORKDIR/LocalWorkDir/tmp.SimCenter/dakotaTab.out"
-            if "$SIMCENTER_PYTHON" "$COMPARE" "$EX_DIR/$ex/out/dakotaTab.out" "$run_tab"; then
+            ref="$EX_DIR/$ex/out/runSave.json"
+            out="$SIMCENTER_WORKDIR/run.json"
+            start=$SECONDS
+
+            # app exit code: 0 results, 1 no results (load/run failed), 3 timeout, 4 cannot write output
+            rc=0
+            $APP -t "$EXAMPLE_TIMEOUT" -o "$out" "$EX_DIR/$ex/src/input.json" || rc=$?
+            echo "$ex: app exit code $rc after $((SECONDS - start)) s"
+
+            if [ ! -f "$ref" ]; then
+              msg="no reference results $ex/out/runSave.json"
+            elif [ "$rc" = 3 ]; then
+              msg="run did not finish within $EXAMPLE_TIMEOUT s"
+            elif [ "$rc" != 0 ]; then
+              msg="run produced no results (app exit code $rc)"
+            elif "$SIMCENTER_PYTHON" "$COMPARE" "$ref" "$out"; then
+              msg=""
+            else
+              msg="results do not match reference"
+            fi
+
+            if [ -z "$msg" ]; then
               echo "$ex: PASS"
             else
-              echo "::error::$ex: results do not match reference (see log, app log in run dir artifact)"
+              echo "::error::$ex: $msg (see log; run dir with debug.log in the artifact)"
               failed="$failed $ex"
             fi
             echo "::endgroup::"

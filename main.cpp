@@ -182,11 +182,8 @@ int main(int argc, char *argv[])
     if (argc > 1) {
       logToFile = true;
       WorkflowCLI cli(&w, theInputApp);
-      int cli_complete;
-      // if ((cli_complete = cli.parseAndRun(argc, argv)) <= 0)
-      //     return cli_complete;
-      cli.parseAndRun(argc, argv);
-      return 0;
+      // exit code: 0 results produced, nonzero failure (see WorkflowCLI)
+      return cli.parseAndRun(argc, argv);
     }
 
     //

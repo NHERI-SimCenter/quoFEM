@@ -552,6 +552,7 @@ WorkflowApp_quoFEM::setUpForApplicationRun(QString &workingDir, QString &subDir)
 	QString msg("The Program stopped, it was about to recursivily remove: ");
 	msg.append(tmpDirectory);
 	fatalMessage(msg);
+	emit sendLocalRunComplete(); // run never starts; CLI waits on this
 	return;
       }
     } 
@@ -568,16 +569,19 @@ WorkflowApp_quoFEM::setUpForApplicationRun(QString &workingDir, QString &subDir)
     // copyPath(path, tmpDirectory, false);
     if (theFEM_Selection->copyFiles(templateDirectory) != true) {
         this->errorMessage("FEM selection failed to copy files");
+        emit sendLocalRunComplete(); // run never starts; CLI waits on this
         return;      
     }
     
     if (theUQ_Selection->copyFiles(templateDirectory) != true) {
         this->errorMessage("UQ selection failed to copy files");
+        emit sendLocalRunComplete(); // run never starts; CLI waits on this
         return;      
     }
 
     if (theRVs->copyFiles(templateDirectory) != true) {
         this->errorMessage("RV tab failed to copy files");
+        emit sendLocalRunComplete(); // run never starts; CLI waits on this
         return;
     }
 
@@ -590,11 +594,13 @@ WorkflowApp_quoFEM::setUpForApplicationRun(QString &workingDir, QString &subDir)
 
     QFile file(inputFile);
     if (!file.open(QFile::WriteOnly | QFile::Text)) {
+        emit sendLocalRunComplete(); // run never starts; CLI waits on this
         return;
     }
     QJsonObject json;
     if (this->outputToJSON(json) == false) {
         this->errorMessage("WorkflowApp - failed in outputToJson");
+        emit sendLocalRunComplete(); // run never starts; CLI waits on this
         return;
     }
     json["runDir"]=tmpDirectory;
