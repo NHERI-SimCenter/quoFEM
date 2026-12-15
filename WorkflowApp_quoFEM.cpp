@@ -346,12 +346,13 @@ WorkflowApp_quoFEM::outputToJSON(QJsonObject &jsonObjectTop) {
     if (result == false)
         return result;
 
-    result = theResults->outputToJSON(jsonObjectTop);
+    QJsonObject uqResObj;
+    result = theResults->outputToJSON(uqResObj);
+    jsonObjectTop["uqResults"]=uqResObj;
+
     if (result == false)
         return result;
 
-    //theRunLocalWidget->outputToJSON(jsonObjectTop);
-    
     return result;
 }
 
@@ -404,6 +405,7 @@ WorkflowApp_quoFEM::clear(void)
     theRVs->clear();
     theQOIs->clear();
     theUQ_Selection->clear();
+    theResults->clear();    
 }
 
 bool
@@ -441,11 +443,30 @@ WorkflowApp_quoFEM::inputFromJSON(QJsonObject &jsonObject)
   theRunWidget->inputFromJSON(jsonObject);
 
   auto* theNewResults = theUQ_Selection->getResults();
-  //
-  if (theNewResults->inputFromJSON(jsonObject) == false)
-      this->errorMessage("quoFEM: failed to read RES data");
 
-  theResults->setResultWidget(theNewResults);
+  if (jsonObject.value("uqResults").isObject()) {
+    QJsonObject uqRes = jsonObject.value("uqResults").toObject();
+    if (theNewResults->inputFromJSON(uqRes) == false)
+      this->errorMessage("quoFEM: failed to read RES data");
+  }
+
+  //
+  // swap in the new results widget, as done in processResults (setResultWidget would
+  // nest it inside the old one, which clear() and outputToJSON() then never reach)
+  //
+
+  if (theNewResults != NULL && theNewResults != theResults) {
+    connect(theNewResults,SIGNAL(sendStatusMessage(QString)), this,SLOT(statusMessage(QString)));
+    connect(theNewResults,SIGNAL(sendErrorMessage(QString)), this,SLOT(errorMessage(QString)));
+
+    QWidget *oldResults = theComponentSelection->swapComponent(QString("RES"), theNewResults);
+    if (oldResults != NULL) {
+      disconnect(oldResults,SIGNAL(sendErrorMessage(QString)), this,SLOT(errorMessage(QString)));
+      disconnect(oldResults,SIGNAL(sendFatalMessage(QString)), this,SLOT(fatalMessage(QString)));
+      delete oldResults;
+    }
+    theResults = theNewResults;
+  }
   return true;
 }
 
