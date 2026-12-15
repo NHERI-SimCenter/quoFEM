@@ -1,0 +1,145 @@
+{
+    "Applications": {
+        "FEM": {
+            "Application": "OpenSees",
+            "ApplicationData": {
+                "MS_Path": "/Users/fmckenna/NHERI/quoFEM/build_arm64/quoFEM.app/Contents/MacOS/Examples/qfem-0003/src",
+                "PS_Path": "/Users/fmckenna/NHERI/quoFEM/build_arm64/quoFEM.app/Contents/MacOS/Examples/qfem-0003/src",
+                "mainScript": "TrussModel.tcl",
+                "postprocessScript": "TrussPost.tcl"
+            }
+        },
+        "UQ": {
+            "Application": "Dakota-UQ",
+            "ApplicationData": {
+            }
+        }
+    },
+    "EDP": [
+        {
+            "length": 1,
+            "name": "Node_3_Disp_2",
+            "type": "scalar"
+        }
+    ],
+    "FEM": {
+    },
+    "UQ": {
+        "parallelExecution": true,
+        "reliabilityMethodData": {
+            "integrationMethod": "Second Order",
+            "levelType": "Probability Levels",
+            "localMethod": "Most Probable Point",
+            "method": "Local Reliability",
+            "mpp_Method": "no_approx",
+            "probabilityLevel": [
+                0.98,
+                0.8,
+                0.6,
+                0.4,
+                0.19999999999999996,
+                0.010000000000000009
+            ]
+        },
+        "saveWorkDir": true,
+        "uqType": "Reliability Analysis"
+    },
+    "correlationMatrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+    ],
+    "localAppDir": "/Users/fmckenna/NHERI/quoFEM/build_arm64/quoFEM.app/Contents/MacOS",
+    "randomVariables": [
+        {
+            "distribution": "Weibull",
+            "inputType": "Parameters",
+            "name": "E",
+            "refCount": 1,
+            "scaleparam": 210,
+            "shapeparam": 20,
+            "value": "RV.E",
+            "variableClass": "Uncertain"
+        },
+        {
+            "alphas": 2,
+            "betas": 2,
+            "distribution": "Beta",
+            "inputType": "Parameters",
+            "lowerbound": 20,
+            "name": "P",
+            "refCount": 1,
+            "upperbound": 30,
+            "value": "RV.P",
+            "variableClass": "Uncertain"
+        },
+        {
+            "distribution": "Lognormal",
+            "inputType": "Moments",
+            "mean": 250,
+            "name": "Ao",
+            "refCount": 1,
+            "stdDev": 50,
+            "value": "RV.Ao",
+            "variableClass": "Uncertain"
+        },
+        {
+            "distribution": "Normal",
+            "inputType": "Parameters",
+            "mean": 500,
+            "name": "Au",
+            "refCount": 1,
+            "stdDev": 100,
+            "value": "RV.Au",
+            "variableClass": "Uncertain"
+        }
+    ],
+    "remoteAppDir": "/Users/fmckenna/NHERI/quoFEM/build_arm64/quoFEM.app/Contents/MacOS",
+    "runType": "runningLocal",
+    "uqResults": {
+        "resultType": "DakotaResultsReliability",
+        "spreadsheet": {
+            "data": [
+                5.0114088649,
+                0.010000719444,
+                2.1578651836,
+                6.4447116409,
+                0.2000083378,
+                0.71119850996,
+                7.1576526963,
+                0.40029953893,
+                0.14071880622,
+                7.8869026812,
+                0.59982710148,
+                -0.38068482595,
+                8.8100629138,
+                0.80005229933,
+                -0.9714514528,
+                11.307642969,
+                0.98007920997,
+                -2.2478629489
+            ],
+            "headings": [
+                "Node_3_Disp_2",
+                "Probability level: Node_3_Disp_2",
+                "Reliability index: Node_3_Disp_2"
+            ],
+            "numCol": 3,
+            "numRow": 6
+        }
+    },
+    "workingDir": "/Users/fmckenna/Documents/quoFEM/LocalWorkDir"
+}
