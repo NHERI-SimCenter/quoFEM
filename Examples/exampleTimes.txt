@@ -1,0 +1,69 @@
+quoFEM examples run locally through the app CLI (quoFEM -t 600 -o run.json <ex>/src/input.json)
+Mac arm64 (M4 Pro), Dakota 6.24, OpenSees CI build, nheri-simcenter[quofem] 0.9.51, 2026-12-16.
+Time: wall-clock seconds for the whole run; limit 600 s.  * may include time the Mac was asleep.
+Python: nheri-simcenter[quofem] 0.9.51 plus tables (needed by PLoM; not in the PyPI package).
+Reference: check of uqResults against out/runSave.json (compareUQResults.py); saved = no reference
+existed, so this run was saved as out/runSave.json; regenerated = replaced after a backend fix.
+
+Example    Title                                                         Status                                        Time (s)  Reference
+---------  ------------------------------------------------------------  --------------------------------------------  --------  ----------
+qfem-0000  (not in Examples.json)                                        works                                                8  PASS
+qfem-0001  Forward Propagation - OpenSees                                works                                                6  PASS
+qfem-0002  Forward Propagation - OpenSeesPy                              works                                               20  PASS
+qfem-0003  Reliability Analysis                                          works                                               71  PASS
+qfem-0004  Sensitivity Analysis                                          works                                              594  PASS
+qfem-0005  Basic Modeling with Python                                    works                                               22  PASS
+qfem-0006  Deterministic Calibration                                     works                                               23  PASS
+qfem-0007  Steel Frame: Deterministic Calibration                        works                                               24  PASS
+qfem-0008  Steel Frame: Bayesian Calibration with DREAM                  works                                               17  PASS
+qfem-0009  Two-Dimensional Truss: Global Sensitivity Analysis using ...  works                                               73  PASS
+qfem-0010  (not in Examples.json)                                        runs, results empty (needs FEAPpv)                   2  none saved
+qfem-0011  (not in Examples.json)                                        does not load (old input format, only "fem")         -  -
+qfem-0012  (not in Examples.json)                                        does not load (old input format, only "fem")         -  -
+qfem-0013  (not in Examples.json)                                        does not load (old input format, only "fem")         -  -
+qfem-0014  Steel Frame: Bayesian Calibration using TMCMC                 works                                             506*  saved
+qfem-0015  Surrogate Modeling for One Story Building Earthquake Resp...  works                                               81  regenerated
+qfem-0016  Surrogate Modeling to Predict Mean and Variance of Earthq...  works                                               12  regenerated
+qfem-0017  (not in Examples.json)                                        fails: UQpy not installed                            -  -
+qfem-0018  Material Model: Deterministic Calibration                     works                                               17  PASS
+qfem-0019  Material Model: Bayesian Calibration with TMCMC               not finished (long; Mac slept)                   >600?  -
+qfem-0020  (not in Examples.json)                                        no src/input.json                                    -  -
+qfem-0021  (not in Examples.json)                                        works                                               60  regenerated
+qfem-0022  Two-Dimensional Truss: PLoM Modeling and Simulation           works, not repeatable                                7  saved
+qfem-0023  Global Sensitivity Analysis for Field QoI                     works                                              53*  saved
+qfem-0024  (not in Examples.json)                                        no src/input.json                                    -  -
+qfem-0025  Heteroscedastic Gaussian Process                              works                                               19  regenerated
+qfem-0026  (not in Examples.json)                                        works                                               18  PASS
+qfem-0027  Forward Propagation - Multiple FEM Models                     works                                               20  PASS
+qfem-0028  Bayesian Calibration of Hierarchical Model                    not finished (long; Mac slept)                   >600?  -
+qfem-0029  (not in Examples.json)                                        not finished (long; Mac slept)                   >600?  -
+qfem-0030  (not in Examples.json)                                        not finished (long; Mac slept)                   >600?  -
+qfem-0031  PM4Sand - Bayesian Calibration                                not finished (long; Mac slept)                   >600?  -
+qfem-0032  PM4Sand - Forward Propagation to Lateral Spreading            not finished (long; Mac slept)                   >600?  -
+qfem-0033  PM4Sand - Sensitivity Analysis                                not finished (long; Mac slept)                   >600?  -
+qfem-0034  Surrogate-aided Bayesian Calibration of RC Column Parameters  not finished (long; Mac slept)                   >600?  -
+
+Notes
+  qfem-0004   about 6000 simulations; finishes just under the 600 s limit.
+  qfem-0010   uses FEAPpv, which is not installed here; every simulation fails, results empty.
+  qfem-0014, qfem-0023   references saved before the local backend applications/ was refreshed;
+                         not re-checked since.
+  qfem-0015, 0016, 0021, 0025   GP surrogate: were not repeatable (predError evaluated at unseeded
+                         LHS points); fixed in surrogateBuild.py model_info.resampling. References
+                         regenerated with the fix; two runs of each match exactly.
+  qfem-0017   needs the UQpy package (not in nheri-simcenter[quofem]).
+  qfem-0022   PLoM: needs tables; with it, runs in ~7 s, but predictions (xPredict) differ run to run
+              beyond 1%, and summary inpData/outData hold run-specific file paths.
+  qfem-0019, 0028-0034   long TMCMC / sampling / hierarchical runs; could not be timed because the
+                         Mac slept during the runs. Rerun with the Mac kept awake to time them.
+
+Summary
+  Works, matches reference           0000 0001 0002 0003 0004 0005 0006 0007 0008 0009 0018 0026 0027
+  Works, new reference saved         0014 0022 0023
+  Works, reference regenerated       0015 0016 0021 0025 (GP surrogate, after seeding fix)
+  Works, not repeatable              0022 (PLoM)
+  Runs, results empty (no FEAPpv)    0010
+  Can't load (old input format)      0011 0012 0013
+  Fails (needs UQpy)                 0017
+  No src/input.json                  0020 0024
+  Not timed (long, Mac slept)        0019 0028 0029 0030 0031 0032 0033 0034

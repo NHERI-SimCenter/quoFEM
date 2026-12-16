@@ -1,0 +1,145 @@
+{
+    "Applications": {
+        "FEM": {
+            "Application": "OpenSees",
+            "ApplicationData": {
+                "MS_Path": "/Users/fmckenna/NHERI/quoFEM/Examples/qfem-0026/src",
+                "PS_Path": "/Users/fmckenna/NHERI/quoFEM/Examples/qfem-0026/src",
+                "mainScript": "TrussModel.tcl",
+                "postprocessScript": "TrussPost.tcl"
+            }
+        },
+        "UQ": {
+            "Application": "Dakota-UQ",
+            "ApplicationData": {
+            }
+        }
+    },
+    "EDP": [
+        {
+            "length": 1,
+            "name": "Node_3_Disp_2",
+            "type": "scalar"
+        }
+    ],
+    "FEM": {
+    },
+    "UQ": {
+        "parallelExecution": true,
+        "reliabilityMethodData": {
+            "integrationMethod": "First Order",
+            "levelType": "Probability Levels",
+            "localMethod": "Most Probable Point",
+            "method": "Local Reliability",
+            "mpp_Method": "no_approx",
+            "probabilityLevel": [
+                0.98,
+                0.8,
+                0.6,
+                0.4,
+                0.19999999999999996,
+                0.010000000000000009
+            ]
+        },
+        "saveWorkDir": true,
+        "uqType": "Reliability Analysis"
+    },
+    "correlationMatrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+    ],
+    "localAppDir": "/Users/fmckenna/NHERI/SimCenterBackendApplications",
+    "randomVariables": [
+        {
+            "distribution": "Weibull",
+            "inputType": "Parameters",
+            "name": "E",
+            "refCount": 1,
+            "scaleparam": 210,
+            "shapeparam": 20,
+            "value": "RV.E",
+            "variableClass": "Uncertain"
+        },
+        {
+            "alphas": 2,
+            "betas": 2,
+            "distribution": "Beta",
+            "inputType": "Parameters",
+            "lowerbound": 20,
+            "name": "P",
+            "refCount": 1,
+            "upperbound": 30,
+            "value": "RV.P",
+            "variableClass": "Uncertain"
+        },
+        {
+            "distribution": "Lognormal",
+            "inputType": "Moments",
+            "mean": 250,
+            "name": "Ao",
+            "refCount": 1,
+            "stdDev": 50,
+            "value": "RV.Ao",
+            "variableClass": "Uncertain"
+        },
+        {
+            "distribution": "Normal",
+            "inputType": "Parameters",
+            "mean": 500,
+            "name": "Au",
+            "refCount": 1,
+            "stdDev": 100,
+            "value": "RV.Au",
+            "variableClass": "Uncertain"
+        }
+    ],
+    "remoteAppDir": "/Users/fmckenna/NHERI/SimCenterBackendApplications",
+    "runType": "runningLocal",
+    "uqResults": {
+        "resultType": "DakotaResultsReliability",
+        "spreadsheet": {
+            "data": [
+                4.8754715536,
+                0.0099990637984,
+                2.3263830022,
+                6.2939510574,
+                0.19999997169,
+                0.84162133469,
+                7.0099519177,
+                0.39999999984,
+                0.25334710355,
+                7.7017767707,
+                0.6000000025,
+                -0.25334710962,
+                8.5975569431,
+                0.80000030103,
+                -0.84162230884,
+                10.863408843,
+                0.98000062165,
+                -2.05376175
+            ],
+            "headings": [
+                "Node_3_Disp_2",
+                "Probability level: Node_3_Disp_2",
+                "Reliability index: Node_3_Disp_2"
+            ],
+            "numCol": 3,
+            "numRow": 6
+        }
+    },
+    "workingDir": "/private/tmp/claude-501/s/179663065043/scratchpad/quofem_times/runs/qfem-0026/LocalWorkDir"
+}
