@@ -3,7 +3,7 @@ name: Build
 # quoFEM CI, intended as a template for the other SimCenter tools.
 #   Step 1: build the app on Linux, macOS and Windows using the same scripts
 #           developers use (makeLinux.sh, makeMac.sh, makeWin.bat).
-#   Step 2: build the backend (all 3 OSes); on Linux and macOS fetch Dakota + OpenSees and run
+#   Step 2: build the backend (all 3 OSes), fetch Dakota + OpenSees and run
 #           the examples listed in Examples/ExamplesCI.txt by launching the app
 #           itself (quoFEM -t <sec> -o run.json Examples/<ex>/src/input.json), then check
 #           the results it saves (uqResults in run.json) against Examples/<ex>/out/runSave.json
@@ -40,6 +40,9 @@ jobs:
   build:
     name: build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash   # also on Windows (Git Bash); steps needing cmd/pwsh say so
     strategy:
       fail-fast: false
       matrix:
@@ -56,10 +59,12 @@ jobs:
             examples: true
             dakota_asset: dakota-6.24.0-public-darwin.Darwin.arm64-cli.tar.gz
             opensees_artifact: OpenSees_Mac
-          - os: windows-2022        # backend built (MKL from pip); examples not run yet
+          - os: windows-2022        # backend built with MKL from pip
             qt_arch: win64_msvc2022_64
             backend: true
-            examples: false
+            examples: true
+            dakota_asset: dakota-6.24.0-public-windows.Windows.x64-cli.zip
+            opensees_artifact: OpenSees_Windows
 
     steps:
       # SimCenter scripts expect sibling folders: quoFEM/ and SimCenterCommon/
@@ -192,7 +197,7 @@ jobs:
           retention-days: 7
 
       # ---------------------------------------------------------------------
-      # Step 2: run examples through the app (Linux, macOS)
+      # Step 2: run examples through the app (Linux, macOS, Windows)
       # ---------------------------------------------------------------------
 
       - name: Backend system packages (Linux)
@@ -255,7 +260,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dakota"
           gh release download "v${DAKOTA_RELEASE}" -R snl-dakota/dakota \
             -p "${{ matrix.dakota_asset }}" -D "$RUNNER_TEMP"
-          tar xzf "$RUNNER_TEMP/${{ matrix.dakota_asset }}" -C "$RUNNER_TEMP/dakota" --strip-components=1
+          asset="$RUNNER_TEMP/${{ matrix.dakota_asset }}"
+          case "$asset" in
+            *.zip)   # Windows: zip with one top folder; move its contents up
+              7z x -y -o"$RUNNER_TEMP/dakota_zip" "$asset" > /dev/null
+              mv "$RUNNER_TEMP"/dakota_zip/*/* "$RUNNER_TEMP/dakota/" ;;
+            *)
+              tar xzf "$asset" -C "$RUNNER_TEMP/dakota" --strip-components=1 ;;
+          esac
+          rm -f "$asset"
+          ls "$RUNNER_TEMP/dakota/bin" | grep -i '^dakota'
 
       - name: Download OpenSees
         if: matrix.examples
@@ -275,12 +289,18 @@ jobs:
       - name: Set SimCenter preferences
         if: matrix.examples
         run: |
-          chmod +x "$RUNNER_TEMP/opensees/bin/"* || true
-          echo "SIMCENTER_BACKEND=$GITHUB_WORKSPACE/SimCenterBackendApplications" >> "$GITHUB_ENV"
-          echo "SIMCENTER_DAKOTA=$RUNNER_TEMP/dakota/bin/dakota"                  >> "$GITHUB_ENV"
-          echo "SIMCENTER_OPENSEES=$RUNNER_TEMP/opensees/bin/OpenSees"            >> "$GITHUB_ENV"
-          echo "SIMCENTER_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
-          echo "TCL_LIBRARY=$RUNNER_TEMP/opensees/library"                        >> "$GITHUB_ENV"
+          # Windows: .exe names (the app checks the paths exist) and D:/... paths
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            EXE=.exe; p() { cygpath -m "$1"; }
+          else
+            EXE=;     p() { echo "$1"; }
+            chmod +x "$RUNNER_TEMP/opensees/bin/"* || true
+          fi
+          echo "SIMCENTER_BACKEND=$(p "$GITHUB_WORKSPACE/SimCenterBackendApplications")"  >> "$GITHUB_ENV"
+          echo "SIMCENTER_DAKOTA=$(p "$RUNNER_TEMP/dakota/bin/dakota$EXE")"               >> "$GITHUB_ENV"
+          echo "SIMCENTER_OPENSEES=$(p "$RUNNER_TEMP/opensees/bin/OpenSees$EXE")"         >> "$GITHUB_ENV"
+          echo "SIMCENTER_PYTHON=$(p "$(python -c 'import sys; print(sys.executable)')")" >> "$GITHUB_ENV"
+          echo "TCL_LIBRARY=$(p "$RUNNER_TEMP/opensees/library")"                         >> "$GITHUB_ENV"
 
       - name: Sanity check tools
         if: matrix.examples
@@ -292,17 +312,19 @@ jobs:
 
       - name: Run examples
         if: matrix.examples
-        timeout-minutes: 60
+        timeout-minutes: 90
         env:
           EXAMPLE_TIMEOUT: 900   # seconds allowed for each example run
         run: |
-          EX_DIR="$GITHUB_WORKSPACE/quoFEM/Examples"
+          if [ "$RUNNER_OS" = "Windows" ]; then p() { cygpath -m "$1"; }; else p() { echo "$1"; }; fi
+          EX_DIR=$(p "$GITHUB_WORKSPACE/quoFEM/Examples")
+          RUNS=$(p "$RUNNER_TEMP/runs")
           COMPARE="$SIMCENTER_BACKEND/test/testUQ/compareUQResults.py"
-          if [ "$RUNNER_OS" = "Linux" ]; then
-            APP="xvfb-run -a $GITHUB_WORKSPACE/quoFEM/build/quoFEM"
-          else
-            APP="$GITHUB_WORKSPACE/quoFEM/build/quoFEM.app/Contents/MacOS/quoFEM"
-          fi
+          case "$RUNNER_OS" in
+            Linux)   APP="xvfb-run -a $GITHUB_WORKSPACE/quoFEM/build/quoFEM" ;;
+            macOS)   APP="$GITHUB_WORKSPACE/quoFEM/build/quoFEM.app/Contents/MacOS/quoFEM" ;;
+            Windows) APP=$(p "$GITHUB_WORKSPACE/quoFEM/build/quoFEM_Windows_Download/quoFEM.exe") ;;
+          esac
 
           # one example per line:  <example folder> [compareUQResults.py options]  # why
           #   e.g.  pbdl-0004 --stat-rtol 0.03   # recovery times vary ~2% across machines
@@ -315,7 +337,7 @@ jobs:
           # list read on fd 3 so the app cannot consume it from stdin
           while read -r ex opts <&3; do
             echo "::group::$ex${opts:+ (compare options: $opts)}"
-            export SIMCENTER_WORKDIR="$RUNNER_TEMP/runs/$ex"
+            export SIMCENTER_WORKDIR="$RUNS/$ex"
             mkdir -p "$SIMCENTER_WORKDIR"
             ref="$EX_DIR/$ex/out/runSave.json"
             out="$SIMCENTER_WORKDIR/run.json"
