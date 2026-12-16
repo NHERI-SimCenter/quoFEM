@@ -253,35 +253,39 @@ fi
 DMG_METHOD="NEW"
 if [ "${DMG_METHOD}" = "NEW" ]; then
 
-    cd ${BUILD_DIR}
-    mkdir app
-    mv $APP_NAME app
-    appDir=$PWD/app
-    set -x    
-    
-    ../macInstall/create-dmg \
-	--volname "${PROJECT_NAME}" \
-	--background "../macInstall/background3.png" \
-	--window-pos 200 120 \
-	--window-size 600 350 \
-	--no-internet-enable \
-	--icon-size 125 \
-	--icon "${APP_NAME}" 125 130 \
-	--hide-extension "${APP_NAME}" \
-	--app-drop-link 450 130 \
-	--codesign $appleCredential \
-	"quoFEM_Mac_Download_${ARCH}.dmg" \
-	"app"
+    # subshell so the cd does not leak; dmg created in BUILD_DIR
+    (
+        cd "${BUILD_DIR}"
+        mkdir app
+        mv "${APP_NAME}" app
+        set -x
 
-    set +x
-    mv ./app/${APP_NAME} ./
-    rm -fr app
+        ../macInstall/create-dmg \
+            --volname "${PROJECT_NAME}" \
+            --background "../macInstall/background3.png" \
+            --window-pos 200 120 \
+            --window-size 600 350 \
+            --no-internet-enable \
+            --icon-size 125 \
+            --icon "${APP_NAME}" 125 130 \
+            --hide-extension "${APP_NAME}" \
+            --app-drop-link 450 130 \
+            --codesign "$appleCredential" \
+            "quoFEM_Mac_Download_${ARCH}.dmg" \
+            "app"
+
+        set +x
+        mv "./app/${APP_NAME}" ./
+        rm -fr app
+    )
 
 else
 
-    echo "hdiutil create quoFEM_Mac_Download_${ARCH}.dmg -fs HFS+ -srcfolder ./$APP_FILE -format UDZO -volname $APP_NAME"
-    hdiutil create quoFEM_Mac_Download_${ARCH}.dmg -fs HFS+ -srcfolder ./$APP_NAME -format UDZO -volname $APP_NAME
-    
+    (
+        cd "${BUILD_DIR}"
+        hdiutil create "quoFEM_Mac_Download_${ARCH}.dmg" -fs HFS+ -srcfolder "./${APP_NAME}" -format UDZO -volname "${APP_NAME}"
+    )
+
 fi
 
 
@@ -289,19 +293,30 @@ fi
 # now xcrun stuff to get it signed and stapled
 #
 
-msg "DMG built .. now uploading to Apple for validation"
+DMG="${BUILD_DIR}/quoFEM_Mac_Download_${ARCH}.dmg"
 
-xcrun notarytool submit ./quoFEM_Mac_Download_${ARCH}.dmg  --apple-id $appleID --password $appleAppPassword --team-id $appleCredential
+msg "DMG built .. uploading to Apple for notarization and waiting (usually a few minutes)"
 
-msg "Manual Mode! ... "
-echo ""
-echo "last command returns id: ID,  wait awhile for apple to verify then check status & log with: "
-echo "   .. info for status and if succesull staple, otherwise look at log file and correct!"
-echo "xcrun notarytool info ID  --apple-id $appleID --password $appleAppPassword --team-id $appleCredential"
-echo "xcrun notarytool log ID --apple-id $appleID --password $appleAppPassword --team-id $appleCredential"
-echo ""
-echo "Finally staple the dmg"
-echo "xcrun stapler staple  ${BUILD_DIR}/quoFEM_Mac_Download_${ARCH}.dmg"
+# --wait blocks until Apple finishes; json output gives the submission id and status
+NOTARY_OUT=$(xcrun notarytool submit "${DMG}" \
+                 --apple-id "$appleID" --password "$appleAppPassword" --team-id "$appleCredential" \
+                 --wait --timeout 1h --output-format json) || die "FAIL: notarytool submit failed."
 
+NOTARY_ID=$(echo "${NOTARY_OUT}"     | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')
+NOTARY_STATUS=$(echo "${NOTARY_OUT}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))')
+echo "notarization id: ${NOTARY_ID}  status: ${NOTARY_STATUS}"
 
-echo "Release Build complete!"
+# exit code alone is not trusted: only an Accepted status counts
+if [[ "${NOTARY_STATUS}" != "Accepted" ]]; then
+    # Apple's log says which binary / entitlement was rejected
+    xcrun notarytool log "${NOTARY_ID}" \
+        --apple-id "$appleID" --password "$appleAppPassword" --team-id "$appleCredential" || true
+    die "FAIL: notarization ${NOTARY_STATUS:-unknown} (id ${NOTARY_ID})"
+fi
+
+msg "Stapling ticket to ${DMG}"
+xcrun stapler staple "${DMG}"   || die "FAIL: stapler staple failed."
+xcrun stapler validate "${DMG}" || die "FAIL: stapler validate failed."
+
+msg "Release Build complete: ${DMG}"
+exit 0

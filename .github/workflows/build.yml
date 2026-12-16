@@ -304,14 +304,17 @@ jobs:
             APP="$GITHUB_WORKSPACE/quoFEM/build/quoFEM.app/Contents/MacOS/quoFEM"
           fi
 
-          # one example folder per line; blank lines and # comments ignored
-          EXAMPLES=$(tr -d '\r' < "$EX_DIR/ExamplesCI.txt" | sed 's/#.*//' | xargs)
-          [ -n "$EXAMPLES" ] || { echo "::error::no examples in ExamplesCI.txt"; exit 1; }
-          echo "Examples: $EXAMPLES"
+          # one example per line:  <example folder> [compareUQResults.py options]  # why
+          #   e.g.  pbdl-0004 --stat-rtol 0.03   # recovery times vary ~2% across machines
+          # blank lines and # comments ignored
+          LIST=$(tr -d '\r' < "$EX_DIR/ExamplesCI.txt" | sed -e 's/#.*//' -e '/^[[:space:]]*$/d')
+          [ -n "$LIST" ] || { echo "::error::no examples in ExamplesCI.txt"; exit 1; }
+          echo "Examples:"; echo "$LIST"
 
           failed=""
-          for ex in $EXAMPLES; do
-            echo "::group::$ex"
+          # list read on fd 3 so the app cannot consume it from stdin
+          while read -r ex opts <&3; do
+            echo "::group::$ex${opts:+ (compare options: $opts)}"
             export SIMCENTER_WORKDIR="$RUNNER_TEMP/runs/$ex"
             mkdir -p "$SIMCENTER_WORKDIR"
             ref="$EX_DIR/$ex/out/runSave.json"
@@ -329,7 +332,7 @@ jobs:
               msg="run did not finish within $EXAMPLE_TIMEOUT s"
             elif [ "$rc" != 0 ]; then
               msg="run produced no results (app exit code $rc)"
-            elif "$SIMCENTER_PYTHON" "$COMPARE" "$ref" "$out"; then
+            elif "$SIMCENTER_PYTHON" "$COMPARE" $opts "$ref" "$out"; then
               msg=""
             else
               msg="results do not match reference"
@@ -342,7 +345,7 @@ jobs:
               failed="$failed $ex"
             fi
             echo "::endgroup::"
-          done
+          done 3<<< "$LIST"
           [ -z "$failed" ] || { echo "Failed:$failed"; exit 1; }
 
       - name: Upload example run directories
