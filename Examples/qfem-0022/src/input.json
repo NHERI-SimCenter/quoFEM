@@ -39,7 +39,20 @@
     {
         "surrogateMethodInfo":
         {
-            "advancedOpt": false,
+            "advancedOpt": true,
+            "logTransform": false,
+            "diffusionMaps": true,
+            "randomSeed": 10,
+            "epsilonPCA": 0.0001,
+            "smootherKDE": 25,
+            "smootherKDE_path": "",
+            "smootherKDE_pathPath": ".",
+            "smootherKDE_Customize": false,
+            "kdeTolerance": 0.1,
+            "tolKDE_path": "",
+            "tolKDE_pathPath": ".",
+            "tolKDE_Customize": false,
+            "constraints": false,
             "inpFile": "PLoM_variables.csv",
             "method": "Sampling and Simulation",
             "newSampleRatio": 5,

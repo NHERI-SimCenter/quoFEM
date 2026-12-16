@@ -62,6 +62,15 @@ PLoM Modeling
    :align: center
    :figclass: align-center
 
+.. note::
+
+   The example's input file has **Advanced Options** checked, with all advanced settings left at their defaults. This was
+   done so the example gives the same results every time it is run, which is needed for the example to be used in the
+   automated (CI) testing of quoFEM. The PLoM **Random Seed** is one of the advanced options: with them unchecked, no
+   seed is passed to PLoM and the new realizations (and so the results) differ from run to run. Checking **Advanced
+   Options** also sets the PCA tolerance to the value shown in the interface (0.0001), which differs slightly from the
+   value used when the advanced options are unchecked.
+
 2. Next select the **FEM** panel from the input panel. This will default in the ``OpenSees`` engine. For the main script copy the path name to ``TrussModel.tcl`` or select **choose** and navigate to the file. For the **post-process script** field, repeat the same procedure for the ``TrussPost.tcl`` script.
 
 .. figure:: figures/FEM.png
