@@ -9,15 +9,22 @@ qfem-0005  # Basic Modeling with Python                                    22
 qfem-0006  # Deterministic Calibration                                     23  
 qfem-0007  # Steel Frame: Deterministic Calibration                        24  
 qfem-0008  # Steel Frame: Bayesian Calibration with DREAM                  17
-qfem-0009  # Two-Dimensional Truss: Global Sensitivity Analysis using..    73
+#   not in CI: Sobol estimates differ across machines even from identical samples. nataf_gsa fits Gaussian
+#   mixture models, adding components while the log-likelihood improves; last-digit differences from the
+#   compiler and BLAS (Accelerate/OpenBLAS/MKL) can change the number of components, so indices jump
+#   (e.g. sobols[0] 0.051 local Mac, 0.078 macOS CI, 0.066 Windows CI). To put back in CI: a loose absolute tolerance
+#   on sobols only (e.g. ~0.05) in compareUQResults.py.
+# qfem-0009  Two-Dimensional Truss: Global Sensitivity Analysis using..    73
 # qfem-0014   Steel Frame: Bayesian Calibration using TMCMC               506*
 qfem-0015  # Surrogate Modeling for One Story Building Earthquake Resp...  81  
 qfem-0016  # Surrogate Modeling to Predict Mean and Variance of Earthq...  12 
 qfem-0018  # Material Model: Deterministic Calibration                     17
 # qfem-0019  Material Model: Bayesian Calibration with TMCMC              >600? 
-qfem-0021  # (not in Examples.json)                                        60
+#   not in CI: adaptive DoE stops on time limit, so results depend on machine speed (timed out on Linux CI)
+# qfem-0021  (not in Examples.json)                                        60
 qfem-0022  # Two-Dimensional Truss: PLoM Modeling and Simulation            7  
-qfem-0023  # Global Sensitivity Analysis for Field QoI                     53*  
+#   not in CI: as qfem-0009 (Sobol estimates differ across machines);
+# qfem-0023  Global Sensitivity Analysis for Field QoI                     53*  
 qfem-0025  # Heteroscedastic Gaussian Process                              19  
 qfem-0026  # (not in Examples.json)                                        18  
 qfem-0027  # Forward Propagation - Multiple FEM Models                     20  
