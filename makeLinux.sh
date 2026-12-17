@@ -71,17 +71,10 @@ fi
 #
 
 msg "Running conan install..."
-if [ -f "conanfile2.py" ]; then
-    mv conanfile.py conanfile.old
-    cp conanfile2.py conanfile.py
-fi
 
 conan_status=0
 conan install . --output-folder="${BUILD_DIR}" --build missing -s build_type=Release -pr "${CONAN_PROFILE}" || conan_status=$?
 
-if [ -f "conanfile2.py" ]; then
-    mv conanfile.old conanfile.py
-fi
 [ $conan_status -eq 0 ] || die "FAIL : Conan install failed."
 
 #

@@ -1,34 +1,33 @@
-from conans import ConanFile
+from conan import ConanFile
+from conan.tools.cmake import CMake, CMakeToolchain, CMakeDeps
+from conan.tools.files import copy
+import os
 
-class QuoFEM(ConanFile):
+class QuoFEMConan(ConanFile):
     name = "quoFEM"
-    version = "0.0.9"
-    license = "BSD"
+    license = "BSD-3-Clause"
     author = "NHERI SimCenter"
     url = "https://github.com/NHERI-SimCenter/quoFEM"
     description = "NHERI SimCenter R2D Tool"
     settings = "os", "arch", "compiler", "build_type"
-    generators = "qmake"
-    build_policy = "missing"
-
-    # Runtime/host libraries
-    requires = (
-        "jansson/2.13.1",
-        "zlib/1.2.11"
-    )
 
     def requirements(self):
-            
+        self.requires("jansson/2.13.1")
+        self.requires("zlib/1.3.1")
         if self.settings.os != "Linux":
-            self.requires("libcurl/8.4.0")
-            
-    def configure(self):
-        if self.settings.os == "Windows":
-            self.options["lapack"].visual_studio = True
-            self.options["lapack"].shared = True
+            self.requires("libcurl/8.12.1")
 
-    def imports(self):
+    def generate(self):
+        # create the toolchain and config files for CMake        
+        deps = CMakeDeps(self)
+        deps.generate()
+        tc = CMakeToolchain(self)
+        tc.generate()
+
+        # to address "DLL not found" error during local development .. why seperate generate function rather than typical generators = "CMakeDeps", "CMakeToolchain"
         if self.settings.os == "Windows":
-            output = './%s' % self.settings.build_type
-            self.copy("lib*.dll", dst=output, src="bin")
-            self.copy("*", dst='{}/resources'.format(output), src="resources")
+            # For CMake, the binary usually ends up in build/Release or build/Debug
+            bindir = os.path.join(self.build_folder, str(self.settings.build_type))
+            for dep in self.dependencies.values():
+                copy(self, "*.dll", dep.cpp_info.bindirs[0], bindir)
+                
