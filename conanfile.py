@@ -8,7 +8,7 @@ class QuoFEMConan(ConanFile):
     license = "BSD-3-Clause"
     author = "NHERI SimCenter"
     url = "https://github.com/NHERI-SimCenter/quoFEM"
-    description = "NHERI SimCenter R2D Tool"
+    description = "NHERI SimCenter quoFEM Tool"
     settings = "os", "arch", "compiler", "build_type"
 
     def requirements(self):

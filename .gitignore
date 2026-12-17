@@ -86,3 +86,5 @@ applications/applications
 *.vscode
 build*
 CMakePresets.json
+# conan generated (conan install)
+CMakeUserPresets.json
