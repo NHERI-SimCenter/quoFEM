@@ -1,7 +1,31 @@
-qfem-0001
-qfem-0002
-qfem-0003
-qfem-0005
-qfem-0006
-qfem-0007
-qfem-0008
+#
+# Example   Title in Manual                                               Time (sec)
+#
+qfem-0001  # Forward Propagation - OpenSees                                 6  
+qfem-0002  # Forward Propagation - OpenSeesPy                              20  
+qfem-0003  # Reliability Analysis                                          71  
+# qfem-0004   Sensitivity Analysis                                        594
+qfem-0005  # Basic Modeling with Python                                    22
+qfem-0006  # Deterministic Calibration                                     23  
+qfem-0007  # Steel Frame: Deterministic Calibration                        24  
+qfem-0008  # Steel Frame: Bayesian Calibration with DREAM                  17
+qfem-0009  # Two-Dimensional Truss: Global Sensitivity Analysis using..    73
+# qfem-0014   Steel Frame: Bayesian Calibration using TMCMC               506*
+qfem-0015  # Surrogate Modeling for One Story Building Earthquake Resp...  81  
+qfem-0016  # Surrogate Modeling to Predict Mean and Variance of Earthq...  12 
+qfem-0018  # Material Model: Deterministic Calibration                     17
+# qfem-0019  Material Model: Bayesian Calibration with TMCMC              >600? 
+qfem-0021  # (not in Examples.json)                                        60
+qfem-0022  # Two-Dimensional Truss: PLoM Modeling and Simulation            7  
+qfem-0023  # Global Sensitivity Analysis for Field QoI                     53*  
+qfem-0025  # Heteroscedastic Gaussian Process                              19  
+qfem-0026  # (not in Examples.json)                                        18  
+qfem-0027  # Forward Propagation - Multiple FEM Models                     20  
+# qfem-0028  Bayesian Calibration of Hierarchical Model                    >600
+# qfem-0029  (not in Examples.json)                                        >600
+# qfem-0030  (not in Examples.json)                                        >600
+# qfem-0031  PM4Sand - Bayesian Calibration                                >600
+# qfem-0032  PM4Sand - Forward Propagation to Lateral Spreading            >600
+# qfem-0033  PM4Sand - Sensitivity Analysis                                >600
+# qfem-0034  Surrogate-aided Bayesian Calibration of RC Column Parameters  >600
+
