@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3466061.svg)](https://doi.org/10.5281/zenodo.3466061)
 
-[![Build status](https://ci.appveyor.com/api/projects/status/oc421ri6ts88dci0?svg=true)](https://ci.appveyor.com/project/fmckenna/quofem)
+[![Build](https://github.com/NHERI-SimCenter/quoFEM/actions/workflows/build.yml/badge.svg)](https://github.com/NHERI-SimCenter/quoFEM/actions/workflows/build.yml)
 
 This is a SimCenter research application. Its purpose is to provide
 an application that will allow users to perform uncertainty
