@@ -19,9 +19,9 @@ qfem-0018  # Material Model: Deterministic Calibration                     17
 #   not in CI: adaptive DoE stops on time limit, so results depend on machine speed (timed out on Linux CI)
 # qfem-0021  (not in Examples.json)                                        60
 qfem-0022  # Two-Dimensional Truss: PLoM Modeling and Simulation            7  
-#   600 samples, not 300: with 300 the Sobol indices could differ between machines even from identical samples. nataf_gsa
-#   fits a Gaussian mixture model, adding components while the log-likelihood improves; last-digit differences from
-#   the compiler and BLAS can change the number of components. With 600 the indices did not change in tests.
+#   600 samples, not 300: with 300, last-digit (rounding) differences changed some Sobol indices by up to 0.02 in tests,
+#   as they can change the number of components in the Gaussian mixture model nataf_gsa fits. With 600 they did not.
+#   (Linux and Windows also differed due to a bug in k-means in Armadillo, fixed in the backend 2026-12-30.)
 qfem-0023  # Global Sensitivity Analysis for Field QoI                     257
 qfem-0025  # Heteroscedastic Gaussian Process                              19  
 qfem-0026  # (not in Examples.json)                                        18  

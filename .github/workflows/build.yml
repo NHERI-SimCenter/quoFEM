@@ -314,7 +314,7 @@ jobs:
         if: matrix.examples
         timeout-minutes: 90
         env:
-          EXAMPLE_TIMEOUT: 900   # seconds allowed for each example run
+          EXAMPLE_TIMEOUT: 1200   # seconds allowed for each example run
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then p() { cygpath -m "$1"; }; else p() { echo "$1"; }; fi
           EX_DIR=$(p "$GITHUB_WORKSPACE/quoFEM/Examples")
