@@ -1,0 +1,5 @@
+# Examples in ExamplesCI.txt that the CI of SimCenterBackendApplications does not run
+# (.github/workflows/examples.yml there runs them without the interface).
+# one per line:  <example>  # why
+
+qfem-0026  # needs UQpy, which is not in the backend build (modules/performUQ/CMakeLists.txt)
