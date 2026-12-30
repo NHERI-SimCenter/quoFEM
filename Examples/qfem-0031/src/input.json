@@ -48,7 +48,7 @@
     ],
     "FEM": {
     },
-    "UQ_Method": {
+    "UQ": {
         "calDataFile": "Ottawa_F65_CalibrationFile.txt",
         "calDataFilePath": "{Current_Dir}/.",
         "logLikelihoodFile": "",
