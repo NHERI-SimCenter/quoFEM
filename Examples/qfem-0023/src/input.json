@@ -38,7 +38,7 @@
         "samplingMethodData":
         {
             "method": "Monte Carlo",
-            "samples": 300,
+            "samples": 600,
             "seed": 487
         },
         "uqEngine": "SimCenterUQ",
