@@ -4,6 +4,7 @@
 qfem-0000  # (not in Examples.json)                                        16
 qfem-0001  # Forward Propagation - OpenSees                                 6  
 qfem-0002  # Forward Propagation - OpenSeesPy                              20  
+qfem-0002-NaNs  # qfem-0002, every 10th run gives NaN                      20
 qfem-0003  # Reliability Analysis                                          71  
 # qfem-0004   Sensitivity Analysis                                        594
 qfem-0005  # Basic Modeling with Python                                    22
@@ -12,7 +13,8 @@ qfem-0007  # Steel Frame: Deterministic Calibration                        24
 qfem-0008  # Steel Frame: Bayesian Calibration with DREAM                  17
 qfem-0009  # Two-Dimensional Truss: Global Sensitivity Analysis using..    73
 # qfem-0014   Steel Frame: Bayesian Calibration using TMCMC               506*
-qfem-0015  # Surrogate Modeling for One Story Building Earthquake Resp...  81  
+#   qfem-0015: 413 to 906 s on GitHub (81 on a 12 processor Mac); limit for each example is 1200 s, EXAMPLE_TIMEOUT in build.yml
+qfem-0015  # Surrogate Modeling for One Story Building Earthquake Resp...  906 
 qfem-0016  # Surrogate Modeling to Predict Mean and Variance of Earthq...  12 
 qfem-0018  # Material Model: Deterministic Calibration                     17
 # qfem-0019  Material Model: Bayesian Calibration with TMCMC              >600? 
