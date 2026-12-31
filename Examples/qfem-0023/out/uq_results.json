@@ -1,7 +1,11 @@
 {
     "resultType": "sensitivity",
     "status": {
-        "state": "completed"
+        "state": "completed",
+        "pca": {
+            "numComponents": 7,
+            "varianceRatio": 0.99168135
+        }
     },
     "summary": [
         {
