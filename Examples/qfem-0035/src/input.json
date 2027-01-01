@@ -1,0 +1,63 @@
+{
+    "UQ": {
+        "optimizationMethodData": {
+            "method": "Derivative-Free Local Search",
+            "maxIterations": 100,
+            "convergenceTol": 0.0001,
+            "initialDelta": 1.0,
+            "thresholdDelta": 0.0001,
+            "contractionFactor": 0.5,
+            "maxFunEvals": 1000
+        },
+        "parallelExecution": true,
+        "saveWorkDir": true,
+        "uqType": "Optimization"
+    },
+    "randomVariables": [
+        {
+            "distribution": "ContinuousDesign",
+            "initialpoint": 0,
+            "inputType": "Parameters",
+            "lowerbound": -5,
+            "name": "X",
+            "refCount": 1,
+            "upperbound": 5,
+            "value": "RV.X",
+            "variableClass": "Design"
+        },
+        {
+            "distribution": "ContinuousDesign",
+            "initialpoint": 0,
+            "inputType": "Parameters",
+            "lowerbound": -5,
+            "name": "Y",
+            "refCount": 1,
+            "upperbound": 5,
+            "value": "RV.Y",
+            "variableClass": "Design"
+        }
+    ],
+    "FEM": {},
+    "EDP": [
+        {
+            "name": "f"
+        }
+    ],
+    "$schema": "https://raw.githubusercontent.com/NHERI-SimCenter/SimCenterDocumentation/examples/docs/common/user_manual/schemas/quoFEM_Schema.json",
+    "Applications": {
+        "UQ": {
+            "Application": "Dakota-UQ",
+            "ApplicationData": {}
+        },
+        "FEM": {
+            "Application": "OpenSeesPy",
+            "ApplicationData": {
+                "MS_Path": "{Current_Dir}/",
+                "mainScript": "Himmelblau.py",
+                "parametersScript": "HimmelblauParams.py",
+                "PA_Path": "{Current_Dir}/",
+                "postprocessScript": ""
+            }
+        }
+    }
+}
