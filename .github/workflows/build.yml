@@ -200,6 +200,15 @@ jobs:
       # Step 2: run examples through the app (Linux, macOS, Windows)
       # ---------------------------------------------------------------------
 
+      # the backend is pushed after the tools: get what is there now that the app is built
+      - name: Checkout SimCenterBackendApplications again
+        if: matrix.backend
+        uses: actions/checkout@v4
+        with:
+          repository: NHERI-SimCenter/SimCenterBackendApplications
+          ref: ${{ github.event.inputs.backend_ref || 'master' }}
+          path: SimCenterBackendApplications
+
       - name: Backend system packages (Linux)
         if: matrix.examples && runner.os == 'Linux'
         run: sudo apt-get install -y liblapack-dev libblas-dev xvfb
