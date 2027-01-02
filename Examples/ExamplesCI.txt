@@ -34,6 +34,7 @@ qfem-0027  # Forward Propagation - Multiple FEM Models                     20
 # qfem-0031  PM4Sand - Bayesian Calibration                                >600
 # qfem-0032  PM4Sand - Forward Propagation to Lateral Spreading            >600
 # qfem-0033  PM4Sand - Sensitivity Analysis                                >600
+qfem-0033-Dakota  # PM4Sand - Sensitivity Analysis with Polynomial Chaos   161 (not in Examples.json)
 # qfem-0034  Surrogate-aided Bayesian Calibration of RC Column Parameters  >600
 qfem-0035  # Optimization, Himmelblau function (not in Examples.json)           20
 
