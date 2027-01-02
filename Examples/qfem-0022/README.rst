@@ -94,22 +94,23 @@ PLoM Modeling
    The user can add extra EDP by selecting add and then providing additional names. As seen from the post-process script any of the 6 nodes may be specified and for any node either the 1 or 2 DOF direction.
 
 5. Next click on the **Run** button. This will cause the backend application to launch the job. When done the **RES** panel will be selected and the results will be displayed. 
-   The landing page of **RES** will show summarize the training information including training sampling number along with two PLoM model trucation plots for PCA and KDE.
+   The **Summary** tab shows the number of components that PLoM kept in the principal component analysis (PCA) and in the kernel density estimation (KDE).
 
 .. figure:: figures/RES1.png
    :align: center
    :figclass: align-center
 
-   PCA representation error versus the PCA eigenvalues overlapped by the truncating PCA eigenvalue used in training
+   Number of components kept, and the button to save the model
+
+The **Principal Components** tab has the eigenvalue of each principal component, and the PCA error that is left when the components up to that one are kept. The **Diffusion Maps** tab has the eigenvalue of each component of the diffusion maps.
 
 .. figure:: figures/RES2.png
    :align: center
    :figclass: align-center
 
-   Diffusion map eigenvalue by components overlapped by the truncating eigenvalue used in training
+   Eigenvalues and PCA error of the principal components
 
-
-If the user selects the **Data** tab in the results panel, they will be presented with both a graphical plot and a tabular listing of the data.
+If the user selects the **Model Runs** tab (the training data) or the **Generated Samples** tab (the new samples made by PLoM) in the results panel, they will be presented with both a graphical plot and a tabular listing of the data.
 Various views of the graphical display can be obtained by left and right clicking in the columns of the tabular data. If a singular column of 
 the tabular data is pressed with both right and left buttons a frequency and CDF will be displayed, as shown in figure below.
 
@@ -117,8 +118,8 @@ the tabular data is pressed with both right and left buttons a frequency and CDF
    :align: center
    :figclass: align-center
 
-The PLoM model can be saved and be loaded back for future use. The ``Save PLoM Model`` button at the bottom of Summary 
-page would bring up a dialogue window for saving the model file to a user-defined directory.
+The PLoM model can be saved and be loaded back for future use. The ``Save PLoM Model`` button at the bottom of the **Summary** 
+tab would bring up a dialogue window for saving the model file to a user-defined directory.
 
 .. figure:: figures/RES4.png
    :align: center
