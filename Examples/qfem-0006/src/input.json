@@ -42,7 +42,10 @@
     "EDP":
     [
         {
-            "name": "f"
+            "name": "f1"
+        },
+        {
+            "name": "f2"
         }
     ],
     "$schema": "https://raw.githubusercontent.com/NHERI-SimCenter/SimCenterDocumentation/examples/docs/common/user_manual/schemas/quoFEM_Schema.json",
